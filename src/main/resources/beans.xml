@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans
+       https://www.springframework.org/schema/beans/spring-beans.xsd">
+
+    <!-- Default game room settings injected into the Spring application context -->
+    <bean id="gameSettingsBean" class="com.quizarena.quizbattle.config.GameSettingsBean">
+        <property name="defaultRoomSize" value="20"/>
+        <property name="questionTimerSeconds" value="20"/>
+    </bean>
+
+</beans>
