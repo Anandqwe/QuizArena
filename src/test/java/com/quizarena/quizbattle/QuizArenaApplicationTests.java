@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -52,6 +53,9 @@ class QuizArenaApplicationTests {
     @Autowired
     private QuestionParserService parserService;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     @Test
     void contextLoadsXmlBeanAndStreakScoringProfile() {
         assertThat(gameSettingsBean.getDefaultRoomSize()).isEqualTo(20);
@@ -78,6 +82,69 @@ class QuizArenaApplicationTests {
         assertThat(parserService.sanitizeAnswer("  a ")).isEqualTo("A");
         assertThat(parserService.sanitizeAnswer("invalid")).isEmpty();
         assertThat(parserService.sanitizeAnswer(null)).isEmpty();
+    }
+
+    @Test
+    void parserHandlesSimpleQaBlocksAndTabSeparatedRows() {
+        String qaAndTsv = """
+                1. What planet is known as the Red Planet?
+                A) Venus
+                B) Mars
+                C) Jupiter
+                D) Saturn
+                Answer: B
+                Category: Science
+
+                Which ocean is the largest?
+                A. Atlantic
+                B. Indian
+                C. Pacific
+                D. Arctic
+                Answer: Pacific
+
+                What is 5 + 7?\t10\t11\t12\t13\tC
+                """;
+
+        List<Question> parsed = parserService.parseBulkQuestions(qaAndTsv, "General Knowledge");
+        assertThat(parsed).hasSize(3);
+        assertThat(parsed.get(0).getPrompt()).isEqualTo("What planet is known as the Red Planet?");
+        assertThat(parsed.get(0).getCorrectOption()).isEqualTo("B");
+        assertThat(parsed.get(0).getCategory()).isEqualTo("Science");
+
+        assertThat(parsed.get(1).getCorrectOption()).isEqualTo("C");
+        assertThat(parsed.get(1).getCategory()).isEqualTo("General Knowledge");
+
+        assertThat(parsed.get(2).getCorrectOption()).isEqualTo("C");
+        assertThat(parsed.get(2).getCategory()).isEqualTo("General Knowledge");
+    }
+
+    @Test
+    void structuredJsonImportWorks() throws Exception {
+        String jsonPayload = """
+                {
+                  "defaultCategory": "Space",
+                  "questions": [
+                    {
+                      "prompt": "Which planet has the most prominent rings?",
+                      "optionA": "Mercury",
+                      "optionB": "Saturn",
+                      "optionC": "Mars",
+                      "optionD": "Earth",
+                      "correctOption": "B",
+                      "category": ""
+                    }
+                  ]
+                }
+                """;
+
+        mockMvc.perform(post("/api/questions/bulk")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonPayload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.savedCount").value(1))
+                .andExpect(jsonPath("$.stats[?(@.category=='Space')].count").value(1));
+
+        jdbcTemplate.update("DELETE FROM questions WHERE category = 'Space'");
     }
 
     @Test

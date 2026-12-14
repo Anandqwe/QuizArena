@@ -1,8 +1,10 @@
 package com.quizarena.quizbattle.controller;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.quizarena.quizbattle.model.AnswerRequest;
+import com.quizarena.quizbattle.model.Question;
 import com.quizarena.quizbattle.service.GameEngineService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -36,8 +39,38 @@ public class QuizController {
 
     @PostMapping("/questions/bulk")
     public ResponseEntity<Map<String, Object>> importBulkQuestions(@RequestBody(required = false) String body) {
-        String rawText = extractRawQuestionText(body);
-        return ResponseEntity.ok(gameEngineService.importBulkQuestions(rawText));
+        if (body != null) {
+            String trimmed = body.trim();
+            if (trimmed.startsWith("[")) {
+                try {
+                    List<Question> questions = objectMapper.readValue(trimmed, new TypeReference<>() {});
+                    return ResponseEntity.ok(gameEngineService.importStructuredQuestions(questions, "General"));
+                } catch (Exception ignored) {
+                    // Fall through to text parsing.
+                }
+            } else if (trimmed.startsWith("{")) {
+                try {
+                    JsonNode node = objectMapper.readTree(trimmed);
+                    String defaultCategory = node.has("defaultCategory")
+                            ? node.get("defaultCategory").asText("General")
+                            : "General";
+                    if (node.has("questions") && node.get("questions").isArray()) {
+                        List<Question> questions = objectMapper.convertValue(
+                                node.get("questions"), new TypeReference<>() {});
+                        return ResponseEntity.ok(
+                                gameEngineService.importStructuredQuestions(questions, defaultCategory));
+                    }
+                    String rawText = extractRawTextFromJson(node);
+                    if (rawText != null) {
+                        return ResponseEntity.ok(
+                                gameEngineService.importBulkQuestions(rawText, defaultCategory));
+                    }
+                } catch (Exception ignored) {
+                    // Fall back to raw text when body is not valid JSON.
+                }
+            }
+        }
+        return ResponseEntity.ok(gameEngineService.importBulkQuestions(body, "General"));
     }
 
     @GetMapping("/questions/stats")
@@ -89,27 +122,16 @@ public class QuizController {
         return ResponseEntity.status(ex.getStatusCode()).body(error);
     }
 
-    private String extractRawQuestionText(String body) {
-        if (body == null) {
-            return "";
+    private String extractRawTextFromJson(JsonNode node) {
+        if (node.has("rawText")) {
+            return node.get("rawText").asText("");
         }
-        String trimmed = body.trim();
-        if (trimmed.startsWith("{")) {
-            try {
-                JsonNode node = objectMapper.readTree(trimmed);
-                if (node.has("rawText")) {
-                    return node.get("rawText").asText("");
-                }
-                if (node.has("questions")) {
-                    return node.get("questions").asText("");
-                }
-                if (node.has("text")) {
-                    return node.get("text").asText("");
-                }
-            } catch (Exception ignored) {
-                // Fall back to raw text when body is not JSON.
-            }
+        if (node.has("questions") && node.get("questions").isTextual()) {
+            return node.get("questions").asText("");
         }
-        return body;
+        if (node.has("text")) {
+            return node.get("text").asText("");
+        }
+        return null;
     }
 }

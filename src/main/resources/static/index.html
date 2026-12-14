@@ -56,29 +56,75 @@
     <section id="view-host" class="space-y-6">
         <div class="grid gap-6 lg:grid-cols-12">
 
-            <!-- Left Column: Bulk Question Importer -->
+            <!-- Left Column: Question Importer -->
             <div class="lg:col-span-7 rounded-2xl border border-slate-800 bg-slate-900/70 p-6 shadow-xl">
-                <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-lg font-bold text-white">Bulk Question Importer</h2>
-                        <p class="text-xs text-slate-400">
-                            Format: <code class="rounded bg-slate-800 px-1.5 py-0.5 text-fuchsia-300">Prompt|OptionA|OptionB|OptionC|OptionD|CorrectOption|Category</code>
-                        </p>
+                        <h2 class="text-lg font-bold text-white">Add Questions</h2>
+                        <p class="text-xs text-slate-400">Fill out the simple form below, or paste questions in bulk.</p>
                     </div>
-                    <button onclick="loadSampleQuestions()"
-                            class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-slate-600 hover:bg-slate-700 transition">
-                        Reset Sample 6 Questions
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="inline-flex rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-xs font-semibold">
+                            <button id="mode-btn-form" type="button" onclick="switchImportMode('form')"
+                                    class="rounded-md bg-violet-600 px-3 py-1 text-white transition">
+                                Easy Form
+                            </button>
+                            <button id="mode-btn-paste" type="button" onclick="switchImportMode('paste')"
+                                    class="rounded-md px-3 py-1 text-slate-400 hover:text-white transition">
+                                Quick Paste
+                            </button>
+                        </div>
+                        <button type="button" onclick="loadSampleQuestions()"
+                                class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-slate-600 hover:bg-slate-700 transition">
+                            Load 6 Samples
+                        </button>
+                    </div>
                 </div>
 
-                <textarea id="bulk-questions-input" rows="8"
-                          class="w-full rounded-xl border border-slate-700 bg-slate-950 p-3.5 font-mono text-xs leading-relaxed text-slate-200 placeholder-slate-500 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/30"></textarea>
+                <!-- Shared Default Category -->
+                <div class="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5">
+                    <label for="default-category-input" class="text-xs font-semibold text-slate-300">Default Category</label>
+                    <input id="default-category-input" type="text" value="General" maxlength="100" placeholder="e.g. Science"
+                           class="w-44 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none"/>
+                    <span class="text-[11px] text-slate-500">Used whenever a question leaves category blank.</span>
+                </div>
 
-                <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-                    <span id="import-status" class="text-xs text-slate-400">Ready to batch-insert via JdbcTemplate.</span>
-                    <button id="import-btn" onclick="importBulkQuestions()"
+                <!-- Mode 1: Easy Visual Question Builder -->
+                <div id="import-mode-form" class="space-y-4">
+                    <div id="question-cards-container" class="max-h-[430px] space-y-3 overflow-y-auto pr-1"></div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <button type="button" onclick="addQuestionCard()"
+                                class="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-slate-600 bg-slate-950/60 px-4 py-2 text-xs font-bold text-slate-200 hover:border-violet-500 hover:text-violet-300 transition">
+                            + Add Another Question
+                        </button>
+                        <button type="button" onclick="clearQuestionCards()"
+                                class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-slate-200 transition">
+                            Clear Form
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mode 2: Quick Paste / File Import -->
+                <div id="import-mode-paste" class="hidden space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                        <span>Paste normal Q&amp;A text, Excel/Google Sheets rows, or pipe-separated lines.</span>
+                        <label class="cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-700 transition">
+                            Choose .txt / .json File
+                            <input id="bulk-file-input" type="file" accept=".txt,.tsv,.csv,.json" class="hidden" onchange="handleBulkFileUpload(event)"/>
+                        </label>
+                    </div>
+
+                    <textarea id="bulk-questions-input" rows="9"
+                              placeholder="What planet is known as the Red Planet?&#10;A) Venus&#10;B) Mars&#10;C) Jupiter&#10;D) Saturn&#10;Answer: B&#10;Category: Science"
+                              class="w-full rounded-xl border border-slate-700 bg-slate-950 p-3.5 font-mono text-xs leading-relaxed text-slate-200 placeholder-slate-500 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/30"></textarea>
+                </div>
+
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-4">
+                    <span id="import-status" class="text-xs text-slate-400">Ready to save questions to MySQL.</span>
+                    <button id="import-btn" type="button" onclick="importBulkQuestions()"
                             class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-violet-600/25 hover:from-violet-500 hover:to-fuchsia-500 active:scale-[0.98] transition">
-                        Import Questions to MySQL
+                        Save Questions to MySQL
                     </button>
                 </div>
             </div>
@@ -385,14 +431,42 @@
 </main>
 
 <script>
-    const SAMPLE_QUESTIONS = [
-        "What planet is known as the Red Planet?|Venus|Mars|Jupiter|Saturn|B|Science",
-        "Which HTTP status code indicates a resource was successfully created?|200 OK|201 Created|204 No Content|400 Bad Request|B|Technology",
-        "What is the capital city of Japan?|Osaka|Kyoto|Tokyo|Sapporo|C|Geography",
-        "Which data structure operates strictly on a First-In-First-Out (FIFO) principle?|Stack|Queue|Binary Tree|HashMap|B|Technology",
-        "In what year did humans first land on the Moon?|1965|1969|1972|1975|B|History",
-        "What chemical symbol represents Gold on the periodic table?|Ag|Gd|Au|Go|C|Science"
-    ].join("\n");
+    const SAMPLE_QUESTION_LIST = [
+        {
+            prompt: "What planet is known as the Red Planet?",
+            optionA: "Venus", optionB: "Mars", optionC: "Jupiter", optionD: "Saturn",
+            correctOption: "B", category: "Science"
+        },
+        {
+            prompt: "Which HTTP status code indicates a resource was successfully created?",
+            optionA: "200 OK", optionB: "201 Created", optionC: "204 No Content", optionD: "400 Bad Request",
+            correctOption: "B", category: "Technology"
+        },
+        {
+            prompt: "What is the capital city of Japan?",
+            optionA: "Osaka", optionB: "Kyoto", optionC: "Tokyo", optionD: "Sapporo",
+            correctOption: "C", category: "Geography"
+        },
+        {
+            prompt: "Which data structure operates strictly on a First-In-First-Out (FIFO) principle?",
+            optionA: "Stack", optionB: "Queue", optionC: "Binary Tree", optionD: "HashMap",
+            correctOption: "B", category: "Technology"
+        },
+        {
+            prompt: "In what year did humans first land on the Moon?",
+            optionA: "1965", optionB: "1969", optionC: "1972", optionD: "1975",
+            correctOption: "B", category: "History"
+        },
+        {
+            prompt: "What chemical symbol represents Gold on the periodic table?",
+            optionA: "Ag", optionB: "Gd", optionC: "Au", optionD: "Go",
+            correctOption: "C", category: "Science"
+        }
+    ];
+
+    const SAMPLE_QA_TEXT = SAMPLE_QUESTION_LIST.map(q =>
+        `${q.prompt}\nA) ${q.optionA}\nB) ${q.optionB}\nC) ${q.optionC}\nD) ${q.optionD}\nAnswer: ${q.correctOption}\nCategory: ${q.category}`
+    ).join("\n\n");
 
     const state = {
         activeRoomCode: "",
@@ -403,17 +477,161 @@
         timeLimitSeconds: 20,
         timerInterval: null,
         podiumPollInterval: null,
-        answeredCurrent: false
+        answeredCurrent: false,
+        importMode: "form",
+        draftQuestions: []
     };
 
+    function createEmptyDraft() {
+        return {
+            prompt: "",
+            optionA: "",
+            optionB: "",
+            optionC: "",
+            optionD: "",
+            correctOption: "A",
+            category: ""
+        };
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
-        loadSampleQuestions();
+        state.draftQuestions = [createEmptyDraft()];
+        renderQuestionCards();
+        document.getElementById("bulk-questions-input").value = SAMPLE_QA_TEXT;
         switchTab("host");
         fetchQuestionStats();
     });
 
+    function switchImportMode(mode) {
+        state.importMode = mode;
+        const isForm = mode === "form";
+        document.getElementById("import-mode-form").classList.toggle("hidden", !isForm);
+        document.getElementById("import-mode-paste").classList.toggle("hidden", isForm);
+
+        const formBtn = document.getElementById("mode-btn-form");
+        const pasteBtn = document.getElementById("mode-btn-paste");
+        formBtn.className = isForm
+            ? "rounded-md bg-violet-600 px-3 py-1 text-white transition"
+            : "rounded-md px-3 py-1 text-slate-400 hover:text-white transition";
+        pasteBtn.className = !isForm
+            ? "rounded-md bg-violet-600 px-3 py-1 text-white transition"
+            : "rounded-md px-3 py-1 text-slate-400 hover:text-white transition";
+    }
+
     function loadSampleQuestions() {
-        document.getElementById("bulk-questions-input").value = SAMPLE_QUESTIONS;
+        if (state.importMode === "form") {
+            state.draftQuestions = SAMPLE_QUESTION_LIST.map(q => ({ ...q }));
+            renderQuestionCards();
+            showToast("Loaded 6 sample questions into the form.", "info");
+        } else {
+            document.getElementById("bulk-questions-input").value = SAMPLE_QA_TEXT;
+            showToast("Loaded 6 sample questions into Quick Paste.", "info");
+        }
+    }
+
+    function clearQuestionCards() {
+        state.draftQuestions = [createEmptyDraft()];
+        renderQuestionCards();
+    }
+
+    function addQuestionCard() {
+        state.draftQuestions.push(createEmptyDraft());
+        renderQuestionCards();
+        const container = document.getElementById("question-cards-container");
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function removeQuestionCard(index) {
+        if (state.draftQuestions.length <= 1) {
+            state.draftQuestions = [createEmptyDraft()];
+        } else {
+            state.draftQuestions.splice(index, 1);
+        }
+        renderQuestionCards();
+    }
+
+    function updateDraftField(index, field, value) {
+        if (state.draftQuestions[index]) {
+            state.draftQuestions[index][field] = value;
+        }
+    }
+
+    function selectDraftCorrect(index, letter) {
+        if (state.draftQuestions[index]) {
+            state.draftQuestions[index].correctOption = letter;
+            renderQuestionCards();
+        }
+    }
+
+    function renderQuestionCards() {
+        const container = document.getElementById("question-cards-container");
+        container.innerHTML = state.draftQuestions.map((q, idx) => {
+            const optionInputs = ["A", "B", "C", "D"].map(letter => {
+                const field = `option${letter}`;
+                const isCorrect = q.correctOption === letter;
+                const badgeCls = isCorrect
+                    ? "bg-emerald-500 text-slate-950 border-emerald-400 shadow-sm shadow-emerald-500/30"
+                    : "bg-slate-800 text-slate-300 border-slate-700 hover:border-slate-500";
+                const wrapCls = isCorrect
+                    ? "border-emerald-500/60 bg-emerald-950/20"
+                    : "border-slate-700 bg-slate-900";
+                return `
+                    <div class="flex items-center gap-2 rounded-xl border ${wrapCls} px-2.5 py-1.5 transition">
+                        <button type="button" onclick="selectDraftCorrect(${idx}, '${letter}')"
+                                title="Click to mark ${letter} as the correct answer"
+                                class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-xs font-black transition ${badgeCls}">
+                            ${letter}
+                        </button>
+                        <input type="text" value="${escapeHtml(q[field])}"
+                               oninput="updateDraftField(${idx}, '${field}', this.value)"
+                               placeholder="Option ${letter}${isCorrect ? ' (Correct)' : ''}"
+                               class="w-full bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none"/>
+                    </div>
+                `;
+            }).join("");
+
+            return `
+                <div class="rounded-xl border border-slate-800 bg-slate-950/75 p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="rounded-md bg-violet-500/20 px-2 py-0.5 font-mono text-xs font-bold text-violet-300">Q${idx + 1}</span>
+                            <span class="text-[11px] text-slate-400">Click <strong class="text-emerald-400">A / B / C / D</strong> to mark the right answer</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="text" value="${escapeHtml(q.category)}"
+                                   oninput="updateDraftField(${idx}, 'category', this.value)"
+                                   placeholder="Category (optional)"
+                                   class="w-36 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none"/>
+                            ${state.draftQuestions.length > 1 ? `
+                                <button type="button" onclick="removeQuestionCard(${idx})"
+                                        class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-950/50 transition">
+                                    Remove
+                                </button>
+                            ` : ""}
+                        </div>
+                    </div>
+                    <input type="text" value="${escapeHtml(q.prompt)}"
+                           oninput="updateDraftField(${idx}, 'prompt', this.value)"
+                           placeholder="Type your question here..."
+                           class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/25"/>
+                    <div class="grid gap-2 sm:grid-cols-2">
+                        ${optionInputs}
+                    </div>
+                </div>
+            `;
+        }).join("");
+    }
+
+    function handleBulkFileUpload(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            document.getElementById("bulk-questions-input").value = String(reader.result || "");
+            showToast(`Loaded "${file.name}". Click Save Questions to MySQL.`, "info");
+        };
+        reader.readAsText(file);
+        event.target.value = "";
     }
 
     function switchTab(tabName) {
@@ -473,18 +691,53 @@
     // ==================== HOST & QUESTION BANK ====================
 
     async function importBulkQuestions() {
-        const rawText = document.getElementById("bulk-questions-input").value;
         const statusEl = document.getElementById("import-status");
+        const defaultCategory = document.getElementById("default-category-input").value.trim() || "General";
+
         try {
-            const data = await apiFetch("/api/questions/bulk", {
-                method: "POST",
-                headers: { "Content-Type": "text/plain" },
-                body: rawText
-            });
+            let fetchOptions;
+            if (state.importMode === "form") {
+                const filled = state.draftQuestions.filter(q =>
+                    q.prompt.trim() || q.optionA.trim() || q.optionB.trim() || q.optionC.trim() || q.optionD.trim()
+                );
+                if (!filled.length) {
+                    throw new Error("Please type at least one question before saving.");
+                }
+                for (let i = 0; i < filled.length; i++) {
+                    const q = filled[i];
+                    if (!q.prompt.trim() || !q.optionA.trim() || !q.optionB.trim() || !q.optionC.trim() || !q.optionD.trim()) {
+                        throw new Error(`Question ${i + 1} needs a prompt and all 4 options (A, B, C, D).`);
+                    }
+                }
+                fetchOptions = {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ defaultCategory, questions: filled })
+                };
+            } else {
+                const rawText = document.getElementById("bulk-questions-input").value;
+                if (!rawText.trim()) {
+                    throw new Error("Paste some questions or choose a file first.");
+                }
+                const trimmed = rawText.trim();
+                fetchOptions = trimmed.startsWith("[") || trimmed.startsWith("{")
+                    ? { method: "POST", headers: { "Content-Type": "application/json" }, body: trimmed }
+                    : {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ defaultCategory, rawText })
+                    };
+            }
+
+            const data = await apiFetch("/api/questions/bulk", fetchOptions);
             statusEl.textContent = data.message;
             statusEl.className = "text-xs font-semibold text-emerald-400";
             showToast(data.message, "success");
             renderStats(data.stats || []);
+
+            if (state.importMode === "form") {
+                clearQuestionCards();
+            }
         } catch (err) {
             statusEl.textContent = err.message;
             statusEl.className = "text-xs font-semibold text-rose-400";

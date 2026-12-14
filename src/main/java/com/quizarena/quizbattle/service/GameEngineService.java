@@ -83,13 +83,53 @@ public class GameEngineService {
     }
 
     /**
-     * Parses bulk pipe-delimited question text and batch-inserts valid questions via JDBC.
+     * Parses bulk question text (Q&amp;A blocks, TSV, or pipe-delimited) and batch-inserts via JDBC.
      */
     public Map<String, Object> importBulkQuestions(String rawText) {
-        List<Question> parsed = scorecardFormatter.parseBulkQuestions(rawText);
-        if (parsed.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "No valid pipe-delimited questions found. Expected format: Prompt|OptionA|OptionB|OptionC|OptionD|CorrectOption|Category");
+        return importBulkQuestions(rawText, "General");
+    }
+
+    /**
+     * Parses bulk question text with a fallback default category and batch-inserts via JDBC.
+     */
+    public Map<String, Object> importBulkQuestions(String rawText, String defaultCategory) {
+        List<Question> parsed = scorecardFormatter.parseBulkQuestions(rawText, defaultCategory);
+        return saveImportedQuestions(parsed,
+                "No valid questions found. Add a question, 4 options (A-D), and a correct answer.");
+    }
+
+    /**
+     * Validates structured question objects from the UI builder or JSON API and batch-inserts via JDBC.
+     */
+    public Map<String, Object> importStructuredQuestions(List<Question> questions, String defaultCategory) {
+        List<Question> validQuestions = new ArrayList<>();
+        if (questions != null) {
+            for (Question q : questions) {
+                if (q == null) {
+                    continue;
+                }
+                Question normalized = scorecardFormatter.normalizeAndValidateQuestion(
+                        q.getPrompt(),
+                        q.getOptionA(),
+                        q.getOptionB(),
+                        q.getOptionC(),
+                        q.getOptionD(),
+                        q.getCorrectOption(),
+                        q.getCategory(),
+                        defaultCategory
+                );
+                if (normalized != null) {
+                    validQuestions.add(normalized);
+                }
+            }
+        }
+        return saveImportedQuestions(validQuestions,
+                "Please fill in the question, all 4 options (A-D), and select the correct answer.");
+    }
+
+    private Map<String, Object> saveImportedQuestions(List<Question> parsed, String emptyErrorMessage) {
+        if (parsed == null || parsed.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, emptyErrorMessage);
         }
         int savedCount = questionJdbcDao.batchInsertQuestions(parsed);
         List<CategoryStat> stats = questionJdbcDao.getCategoryQuestionCounts();
