@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizArena — REST API Explorer (OpenAPI 3.0)</title>
+    <style>
+        :root {
+            --bg: #0b1120;
+            --card: #111827;
+            --panel: #0f172a;
+            --border: #1e293b;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --get: #0284c7;
+            --post: #16a34a;
+            --put: #d97706;
+            --delete: #dc2626;
+            --accent: #a855f7;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+        header {
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+        header h1 { margin: 0; font-size: 1.25rem; }
+        header p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+        .header-links { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn {
+            display: inline-block;
+            padding: 7px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        main {
+            max-width: 1120px;
+            margin: 24px auto;
+            padding: 0 20px 60px;
+        }
+        .tag-group { margin-bottom: 24px; }
+        .tag-title {
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #c084fc;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 6px;
+            margin-bottom: 12px;
+        }
+        .endpoint {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+        .endpoint-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .endpoint-head:hover { background: rgba(255, 255, 255, 0.02); }
+        .method {
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 6px;
+            min-width: 68px;
+            text-align: center;
+            color: #fff;
+        }
+        .method-get { background: var(--get); }
+        .method-post { background: var(--post); }
+        .method-put { background: var(--put); }
+        .method-delete { background: var(--delete); }
+        .path { font-family: ui-monospace, Consolas, monospace; font-size: 0.92rem; font-weight: 700; }
+        .summary { color: var(--muted); font-size: 0.86rem; margin-left: auto; }
+        .endpoint-body {
+            display: none;
+            border-top: 1px solid var(--border);
+            padding: 16px;
+            background: var(--panel);
+        }
+        .endpoint.open .endpoint-body { display: block; }
+        label { display: block; font-size: 0.78rem; color: var(--muted); margin: 8px 0 4px; }
+        input, textarea {
+            width: 100%;
+            background: #020617;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-family: ui-monospace, Consolas, monospace;
+            font-size: 0.85rem;
+        }
+        textarea { min-height: 110px; resize: vertical; }
+        .param-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 10px;
+        }
+        .response-box {
+            margin-top: 12px;
+            background: #020617;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            font-family: ui-monospace, Consolas, monospace;
+            font-size: 0.82rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 320px;
+            overflow: auto;
+        }
+        .status-pill {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            background: #1e293b;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div>
+        <h1>QuizArena REST API Explorer</h1>
+        <p>Interactive OpenAPI 3.0 documentation &amp; live request runner (MySQL / XAMPP backend)</p>
+    </div>
+    <div class="header-links">
+        <a class="btn" href="/v3/api-docs" target="_blank">OpenAPI JSON (/v3/api-docs)</a>
+        <a class="btn" href="/api/v1/health" target="_blank">Health Check</a>
+        <a class="btn btn-primary" href="/">Live Arena UI</a>
+    </div>
+</header>
+<main id="app">Loading OpenAPI specification...</main>
+
+<script>
+    async function loadSpec() {
+        const app = document.getElementById('app');
+        try {
+            const res = await fetch('/v3/api-docs');
+            const spec = await res.json();
+            renderSpec(spec, app);
+        } catch (err) {
+            app.textContent = 'Failed to load /v3/api-docs: ' + err.message;
+        }
+    }
+
+    function renderSpec(spec, container) {
+        container.innerHTML = '';
+        const grouped = {};
+        for (const [path, methods] of Object.entries(spec.paths || {})) {
+            for (const [method, op] of Object.entries(methods)) {
+                const tag = (op.tags && op.tags[0]) || 'General';
+                grouped[tag] = grouped[tag] || [];
+                grouped[tag].push({ path, method, op });
+            }
+        }
+
+        for (const [tag, items] of Object.entries(grouped)) {
+            const section = document.createElement('section');
+            section.className = 'tag-group';
+            section.innerHTML = `<div class="tag-title">${escapeHtml(tag)}</div>`;
+
+            items.forEach((item, idx) => {
+                const card = document.createElement('div');
+                card.className = 'endpoint';
+                const idPrefix = `${tag}-${idx}`.replace(/[^a-zA-Z0-9_-]/g, '');
+
+                const params = item.op.parameters || [];
+                const exampleBody = item.op.requestBody?.content?.['application/json']?.example;
+
+                card.innerHTML = `
+                    <div class="endpoint-head">
+                        <span class="method method-${item.method}">${item.method}</span>
+                        <span class="path">${escapeHtml(item.path)}</span>
+                        <span class="summary">${escapeHtml(item.op.summary || '')}</span>
+                    </div>
+                    <div class="endpoint-body">
+                        <div style="font-size:0.88rem;color:#cbd5e1;margin-bottom:10px;">
+                            ${escapeHtml(item.op.description || '')}
+                        </div>
+                        ${params.length ? `<div class="param-grid">
+                            ${params.map(p => `
+                                <div>
+                                    <label>${escapeHtml(p.name)} (${escapeHtml(p.in)})${p.required ? ' *' : ''}</label>
+                                    <input data-param-name="${escapeHtml(p.name)}" data-param-in="${escapeHtml(p.in)}"
+                                           placeholder="${escapeHtml(p.description || '')}"/>
+                                </div>
+                            `).join('')}
+                        </div>` : ''}
+                        ${item.op.requestBody ? `
+                            <label>Request JSON Body</label>
+                            <textarea id="body-${idPrefix}">${exampleBody ? JSON.stringify(exampleBody, null, 2) : '{}'}</textarea>
+                        ` : ''}
+                        <div style="margin-top:12px;">
+                            <button class="btn btn-primary" type="button">Execute Request</button>
+                        </div>
+                        <div class="response-wrap" style="display:none;">
+                            <div class="response-box"></div>
+                        </div>
+                    </div>
+                `;
+
+                card.querySelector('.endpoint-head').addEventListener('click', () => {
+                    card.classList.toggle('open');
+                });
+
+                card.querySelector('button').addEventListener('click', async () => {
+                    let targetUrl = item.path;
+                    const query = new URLSearchParams();
+                    card.querySelectorAll('input[data-param-name]').forEach(inp => {
+                        const val = inp.value.trim();
+                        const name = inp.dataset.paramName;
+                        if (inp.dataset.paramIn === 'path') {
+                            targetUrl = targetUrl.replace(`{${name}}`, encodeURIComponent(val));
+                        } else if (val !== '') {
+                            query.set(name, val);
+                        }
+                    });
+                    const qs = query.toString();
+                    if (qs) targetUrl += '?' + qs;
+
+                    const fetchOpts = { method: item.method.toUpperCase(), headers: {} };
+                    const textarea = card.querySelector('textarea');
+                    if (textarea && fetchOpts.method !== 'GET' && fetchOpts.method !== 'DELETE') {
+                        fetchOpts.headers['Content-Type'] = 'application/json';
+                        fetchOpts.body = textarea.value;
+                    }
+
+                    const wrap = card.querySelector('.response-wrap');
+                    const box = card.querySelector('.response-box');
+                    wrap.style.display = 'block';
+                    box.textContent = 'Sending ' + fetchOpts.method + ' ' + targetUrl + '...';
+
+                    try {
+                        const resp = await fetch(targetUrl, fetchOpts);
+                        const raw = await resp.text();
+                        let pretty = raw;
+                        try {
+                            pretty = raw ? JSON.stringify(JSON.parse(raw), null, 2) : '(empty body)';
+                        } catch (_) {}
+                        box.innerHTML = `<span class="status-pill">HTTP ${resp.status} ${escapeHtml(resp.statusText)}</span>\n${escapeHtml(pretty)}`;
+                    } catch (err) {
+                        box.textContent = 'Request failed: ' + err.message;
+                    }
+                });
+
+                section.appendChild(card);
+            });
+            container.appendChild(section);
+        }
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    loadSpec();
+</script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+@baseUrl = http://localhost:8080
+
+### 1. Health & Configuration Check
+GET {{baseUrl}}/api/v1/health
+
+### 2. OpenAPI 3.0 Spec
+GET {{baseUrl}}/v3/api-docs
+
+### 3. Create a Single Question
+POST {{baseUrl}}/api/v1/questions
+Content-Type: application/json
+
+{
+  "prompt": "Which keyword is used to inherit a class in Java?",
+  "optionA": "implements",
+  "optionB": "extends",
+  "optionC": "inherits",
+  "optionD": "super",
+  "correctOption": "B",
+  "category": "Java"
+}
+
+### 4. Bulk Import Questions
+POST {{baseUrl}}/api/v1/questions/bulk
+Content-Type: application/json
+
+{
+  "defaultCategory": "Science",
+  "rawText": "What planet is known as the Red Planet?|Venus|Mars|Jupiter|Saturn|B|Science\nWhat chemical symbol represents Gold?|Ag|Gd|Au|Go|C|Science"
+}
+
+### 5. List Questions (Paginated + Filtered)
+GET {{baseUrl}}/api/v1/questions?category=Science&page=0&size=10&sortDir=asc
+
+### 6. Get Question Stats (SQL GROUP BY)
+GET {{baseUrl}}/api/v1/questions/stats
+
+### 7. Update Question by ID
+PUT {{baseUrl}}/api/v1/questions/1
+Content-Type: application/json
+
+{
+  "prompt": "Which planet is famously known as the Red Planet?",
+  "optionA": "Venus",
+  "optionB": "Mars",
+  "optionC": "Jupiter",
+  "optionD": "Saturn",
+  "correctOption": "B",
+  "category": "Science"
+}
+
+### 8. Create a Quiz Room
+POST {{baseUrl}}/api/v1/rooms
+Content-Type: application/json
+
+{
+  "category": "Science",
+  "maxPlayers": 25,
+  "questionTimerSeconds": 20
+}
+
+### 9. List All Rooms
+GET {{baseUrl}}/api/v1/rooms
+
+### 10. Join Room as Participant (replace ABCD with roomCode)
+POST {{baseUrl}}/api/v1/rooms/ABCD/participants
+Content-Type: application/json
+
+{
+  "nickname": "Alice"
+}
+
+### 11. Fetch Next Question (replace ABCD with roomCode)
+GET {{baseUrl}}/api/v1/rooms/ABCD/questions/next
+
+### 12. Submit Answer (replace ABCD with roomCode)
+POST {{baseUrl}}/api/v1/rooms/ABCD/answers
+Content-Type: application/json
+
+{
+  "participantId": 1,
+  "questionId": 1,
+  "selectedOption": "B",
+  "responseTimeMs": 1400
+}
+
+### 13. Get Live Leaderboard & Scorecard
+GET {{baseUrl}}/api/v1/rooms/ABCD/leaderboard
+
+### 14. Get Match Audit History
+GET {{baseUrl}}/api/v1/rooms/ABCD/history
+
+### 15. Close Room
+POST {{baseUrl}}/api/v1/rooms/ABCD/close
+
+### 16. Delete Room
+DELETE {{baseUrl}}/api/v1/rooms/ABCD

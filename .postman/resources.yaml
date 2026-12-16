@@ -1,0 +1,7 @@
+# Use this workspace to collaborate
+workspace:
+  id: 1d7c0866-627a-46a3-887c-2e122456157f
+
+localResources:
+  collections:
+    - ../QuizArena REST API (v1)

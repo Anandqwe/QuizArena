@@ -1,6 +1,6 @@
-# QuizArena — Live Multiplayer Trivia Battle Platform
+# QuizArena — Java REST API & Multiplayer Trivia Engine
 
-**QuizArena** is a Kahoot-style live multiplayer quiz and trivia battle web application built with **Java 17+**, **Spring Boot 3.3.4**, **Spring Web**, **Spring Data JPA**, **Spring JDBC (`JdbcTemplate`)**, **MySQL / XAMPP**, and a **Tailwind CSS + Vanilla JavaScript** single-page UI.
+**QuizArena** is a **Java 17 + Spring Boot 3.3.4 REST API** project backed by **MySQL (XAMPP)**, **Spring Data JPA**, **Spring JDBC (`JdbcTemplate`)**, and an **OpenAPI 3.0** specification + interactive API Explorer. It also preserves the optional live trivia web UI (`/`).
 
 ---
 
@@ -124,17 +124,46 @@ Once started, open **`http://localhost:8080/`** (or your chosen port) in a brows
 
 ---
 
-## REST API Reference
+## REST API Reference (`/api/v1`)
 
+- **Interactive API Explorer:** `http://localhost:8080/api-docs.html`
+- **OpenAPI 3.0.3 JSON Spec:** `http://localhost:8080/v3/api-docs`
+- **Postman Collection:** [postman_collection.json](postman_collection.json)
+- **HTTP Client File:** [api-requests.http](api-requests.http)
+
+### System & Health
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `POST` | `/api/questions/bulk` | Parses pipe-delimited question text and batch-inserts into MySQL via `JdbcTemplate` |
-| `GET` | `/api/questions/stats` | Returns total and per-category question counts via SQL `GROUP BY` |
-| `POST` | `/api/rooms/create?category=ALL` | Creates a `QuizRoom` with a 4-char room code and loads matching questions into a `Queue` |
-| `POST` | `/api/rooms/{code}/join?nickname=...` | Registers a `Participant` in the room |
-| `GET` | `/api/rooms/{code}/next` | Pops and returns the next question without exposing `correctOption` |
-| `POST` | `/api/rooms/{code}/answer` | Evaluates `{ "participantId", "selectedOption", "responseTimeMs" }` and updates score/streak |
-| `GET` | `/api/rooms/{code}/leaderboard` | Returns ranked `TreeSet` standings, formatted plain-text scorecard, and question review |
+| `GET` | `/api/v1/health` | Service health, MySQL connectivity check, active scoring profile, and XML settings |
+| `GET` | `/v3/api-docs` | OpenAPI 3.0.3 JSON specification |
+
+### Question Bank (`/api/v1/questions`)
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/questions?category=&search=&page=0&size=10&sortDir=asc` | Paginated, filtered, and searchable list of questions |
+| `GET` | `/api/v1/questions/{id}` | Retrieve a single question by ID (`404` if not found) |
+| `POST` | `/api/v1/questions` | Validate and create a single question (`201 Created`) |
+| `POST` | `/api/v1/questions/bulk` | Bulk import JSON/pipe/TSV/Q&A questions via `JdbcTemplate` (`201 Created`) |
+| `PUT` | `/api/v1/questions/{id}` | Update an existing question (`200 OK`) |
+| `DELETE` | `/api/v1/questions/{id}` | Delete a question (`204 No Content`, `409 Conflict` if used in match history) |
+| `GET` | `/api/v1/questions/stats` | Total and per-category question counts via SQL `GROUP BY` |
+
+### Quiz Rooms, Gameplay & History (`/api/v1/rooms`)
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/rooms?status=` | List quiz rooms newest-first (`WAITING`, `ACTIVE`, `FINISHED`) |
+| `POST` | `/api/v1/rooms` | Create a room with optional `category`, `maxPlayers`, and `questionTimerSeconds` (`201 Created`) |
+| `GET` | `/api/v1/rooms/{code}` | Get room metadata and participant count |
+| `POST` | `/api/v1/rooms/{code}/close` | Mark room `FINISHED` and clear active queue |
+| `DELETE` | `/api/v1/rooms/{code}` | Delete room, participants, and match history (`204 No Content`) |
+| `GET` | `/api/v1/rooms/{code}/participants` | List participants registered in a room |
+| `POST` | `/api/v1/rooms/{code}/participants` | Register a participant in the room (`201 Created`) |
+| `GET` | `/api/v1/rooms/{code}/questions/next` | Pop and return next question without exposing `correctOption` |
+| `POST` | `/api/v1/rooms/{code}/answers` | Evaluate answer, update score/streak, and log `MatchHistory` |
+| `GET` | `/api/v1/rooms/{code}/leaderboard` | Ranked `TreeSet` standings, formatted scorecard, and question review |
+| `GET` | `/api/v1/rooms/{code}/history?participantId=` | Chronological match answer audit logs for the room |
+
+*(Legacy UI routes under `/api/...` remain available for backward compatibility.)*
 
 ### Sample Bulk Question Format
 ```text

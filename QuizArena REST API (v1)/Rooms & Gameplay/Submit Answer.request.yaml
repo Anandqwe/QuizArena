@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/rooms/{{roomCode}}/answers"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "participantId": {{participantId}},
+      "questionId": {{questionId}},
+      "selectedOption": "B",
+      "responseTimeMs": 1500
+    }
+order: 7000

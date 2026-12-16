@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/questions"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "prompt": "Which keyword is used to inherit a class in Java?",
+      "optionA": "implements",
+      "optionB": "extends",
+      "optionC": "inherits",
+      "optionD": "super",
+      "correctOption": "B",
+      "category": "Java"
+    }
+order: 3000

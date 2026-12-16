@@ -1,6 +1,9 @@
 package com.quizarena.quizbattle.service;
 
 import com.quizarena.quizbattle.config.GameSettingsBean;
+import com.quizarena.quizbattle.dto.ParticipantResponse;
+import com.quizarena.quizbattle.dto.RoomResponse;
+import com.quizarena.quizbattle.exception.ValidationException;
 import com.quizarena.quizbattle.model.CategoryStat;
 import com.quizarena.quizbattle.model.MatchHistory;
 import com.quizarena.quizbattle.model.Participant;
@@ -159,6 +162,25 @@ public class GameEngineService {
      */
     @Transactional
     public Map<String, Object> createRoom(String requestedCategory) {
+        return createRoom(requestedCategory, null, null);
+    }
+
+    /**
+     * Creates a new QuizRoom with optional custom capacity and timer overrides.
+     */
+    @Transactional
+    public Map<String, Object> createRoom(String requestedCategory, Integer maxPlayers, Integer questionTimerSeconds) {
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
+        if (maxPlayers != null && (maxPlayers < 1 || maxPlayers > 500)) {
+            fieldErrors.put("maxPlayers", "maxPlayers must be between 1 and 500.");
+        }
+        if (questionTimerSeconds != null && (questionTimerSeconds < 5 || questionTimerSeconds > 300)) {
+            fieldErrors.put("questionTimerSeconds", "questionTimerSeconds must be between 5 and 300.");
+        }
+        if (!fieldErrors.isEmpty()) {
+            throw new ValidationException("Room configuration validation failed.", fieldErrors);
+        }
+
         String normalizedCategory = (requestedCategory == null || requestedCategory.isBlank()
                 || "ALL".equalsIgnoreCase(requestedCategory.trim()))
                 ? "ALL"
@@ -175,12 +197,17 @@ public class GameEngineService {
                     "No questions available for category '" + normalizedCategory + "'. Import questions first.");
         }
 
+        int resolvedMaxPlayers = maxPlayers != null ? maxPlayers : gameSettingsBean.getDefaultRoomSize();
+        int resolvedTimerSeconds = questionTimerSeconds != null
+                ? questionTimerSeconds
+                : gameSettingsBean.getQuestionTimerSeconds();
+
         String roomCode = generateUniqueRoomCode();
         QuizRoom room = new QuizRoom(
                 roomCode,
                 normalizedCategory,
-                gameSettingsBean.getDefaultRoomSize(),
-                gameSettingsBean.getQuestionTimerSeconds(),
+                resolvedMaxPlayers,
+                resolvedTimerSeconds,
                 matchingQuestions.size()
         );
         room = quizRoomRepository.save(room);
@@ -200,6 +227,79 @@ public class GameEngineService {
         response.put("questionTimerSeconds", room.getQuestionTimerSeconds());
         response.put("scoringMode", scoringStrategy.getStrategyName());
         return response;
+    }
+
+    /**
+     * Lists quiz rooms ordered by newest first, optionally filtered by status.
+     */
+    @Transactional(readOnly = true)
+    public List<RoomResponse> listRooms(String status) {
+        List<QuizRoom> rooms = (status != null && !status.isBlank())
+                ? quizRoomRepository.findByStatusIgnoreCaseOrderByCreatedAtDesc(status.trim())
+                : quizRoomRepository.findAllByOrderByCreatedAtDesc();
+
+        return rooms.stream()
+                .map(room -> RoomResponse.from(
+                        room,
+                        scoringStrategy.getStrategyName(),
+                        participantRepository.countByQuizRoomId(room.getId())))
+                .toList();
+    }
+
+    /**
+     * Fetches room metadata and participant count by room code.
+     */
+    @Transactional(readOnly = true)
+    public RoomResponse getRoomDetails(String roomCode) {
+        String code = normalizeRoomCode(roomCode);
+        QuizRoom room = findRoomOrThrow(code);
+        long count = participantRepository.countByQuizRoomId(room.getId());
+        return RoomResponse.from(room, scoringStrategy.getStrategyName(), count);
+    }
+
+    /**
+     * Lists all participants currently registered in the specified room.
+     */
+    @Transactional(readOnly = true)
+    public List<ParticipantResponse> getRoomParticipants(String roomCode) {
+        String code = normalizeRoomCode(roomCode);
+        QuizRoom room = findRoomOrThrow(code);
+        return participantRepository.findByQuizRoomId(room.getId()).stream()
+                .map(ParticipantResponse::from)
+                .toList();
+    }
+
+    /**
+     * Marks a room as FINISHED and clears active in-memory question state.
+     */
+    @Transactional
+    public RoomResponse closeRoom(String roomCode) {
+        String code = normalizeRoomCode(roomCode);
+        QuizRoom room = findRoomOrThrow(code);
+        room.setStatus("FINISHED");
+        room = quizRoomRepository.save(room);
+
+        roomQuestionQueues.remove(code);
+        currentRoomQuestions.remove(code);
+
+        long count = participantRepository.countByQuizRoomId(room.getId());
+        return RoomResponse.from(room, scoringStrategy.getStrategyName(), count);
+    }
+
+    /**
+     * Deletes a room along with its participants and match history, and clears in-memory state.
+     */
+    @Transactional
+    public void deleteRoom(String roomCode) {
+        String code = normalizeRoomCode(roomCode);
+        QuizRoom room = findRoomOrThrow(code);
+
+        roomQuestionQueues.remove(code);
+        currentRoomQuestions.remove(code);
+        servedRoomQuestions.remove(code);
+        roomLeaderboards.remove(code);
+
+        quizRoomRepository.delete(room);
     }
 
     /**

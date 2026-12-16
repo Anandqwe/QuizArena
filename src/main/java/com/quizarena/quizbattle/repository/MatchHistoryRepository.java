@@ -11,5 +11,9 @@ public interface MatchHistoryRepository extends JpaRepository<MatchHistory, Long
 
     boolean existsByQuizRoomIdAndParticipantIdAndQuestionId(Long roomId, Long participantId, Long questionId);
 
+    boolean existsByQuestionId(Long questionId);
+
     List<MatchHistory> findByQuizRoomIdOrderByAnsweredAtAsc(Long roomId);
+
+    List<MatchHistory> findByQuizRoomIdAndParticipantIdOrderByAnsweredAtAsc(Long roomId, Long participantId);
 }

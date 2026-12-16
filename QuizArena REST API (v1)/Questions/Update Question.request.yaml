@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/questions/{{questionId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "prompt": "Which planet is known as the Red Planet?",
+      "optionA": "Venus",
+      "optionB": "Mars",
+      "optionC": "Jupiter",
+      "optionD": "Saturn",
+      "correctOption": "B",
+      "category": "Science"
+    }
+order: 5000

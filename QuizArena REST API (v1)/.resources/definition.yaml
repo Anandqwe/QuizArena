@@ -1,0 +1,7 @@
+$kind: collection
+description: Postman collection for the QuizArena Java / Spring Boot REST API project (MySQL via XAMPP).
+variables:
+  baseUrl: http://localhost:8080
+  roomCode: ABCD
+  questionId: "1"
+  participantId: "1"

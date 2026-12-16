@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/questions/bulk"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "defaultCategory": "Science",
+      "rawText": "What planet is known as the Red Planet?|Venus|Mars|Jupiter|Saturn|B|Science\nWhat chemical symbol represents Gold?|Ag|Gd|Au|Go|C|Science"
+    }
+order: 4000

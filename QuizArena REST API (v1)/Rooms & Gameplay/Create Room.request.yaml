@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/rooms"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "category": "ALL",
+      "maxPlayers": 20,
+      "questionTimerSeconds": 20
+    }
+order: 2000

@@ -12,5 +12,7 @@ public interface ParticipantRepository extends JpaRepository<Participant, Long> 
 
     List<Participant> findByQuizRoomId(Long roomId);
 
+    long countByQuizRoomId(Long roomId);
+
     Optional<Participant> findByQuizRoomIdAndNicknameIgnoreCase(Long roomId, String nickname);
 }
